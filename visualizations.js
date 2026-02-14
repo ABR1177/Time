@@ -127,3 +127,51 @@ function updatePieChart() {
         pieLegend.innerHTML = legendItems.join('');
     }
 }
+
+function renderHeatmap() {
+    const container = document.getElementById('productivity-heatmap');
+    if (!container) return;
+
+    container.innerHTML = '';
+    const now = new Date();
+    const daysToShow = 90; // Last 3 months
+    const data = {};
+
+    // Aggregate data
+    state.entries.forEach(e => {
+        if (e.end && e.projectId !== 'break') {
+            const date = e.start.split('T')[0];
+            const mins = (new Date(e.end) - new Date(e.start)) / 60000;
+            data[date] = (data[date] || 0) + mins;
+        }
+    });
+
+    // Create 13 columns (weeks)
+    for (let w = 0; w < 13; w++) {
+        const column = document.createElement('div');
+        column.className = 'flex flex-col gap-1';
+
+        // 7 days per week
+        for (let d = 0; d < 7; d++) {
+            const dayOffset = (12 - w) * 7 + (6 - d);
+            const date = new Date(now);
+            date.setDate(date.getDate() - dayOffset);
+            const dateStr = date.toISOString().split('T')[0];
+            const mins = data[dateStr] || 0;
+
+            const cell = document.createElement('div');
+            cell.className = 'w-3 h-3 rounded-sm transition-all hover:scale-125 cursor-help';
+            cell.title = `${date.toLocaleDateString('de-DE')}: ${Math.round(mins)} Min`;
+
+            // Color intensity
+            if (mins === 0) cell.className += ' bg-slate-800';
+            else if (mins < 60) cell.className += ' bg-emerald-900';
+            else if (mins < 180) cell.className += ' bg-emerald-700';
+            else if (mins < 300) cell.className += ' bg-emerald-500';
+            else cell.className += ' bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.3)]';
+
+            column.appendChild(cell);
+        }
+        container.appendChild(column);
+    }
+}

@@ -7,7 +7,8 @@ body {
     background-attachment: fixed;
 }
 
-.glas-effect, .glass-card {
+.glas-effect,
+.glass-card {
     background: rgba(255, 255, 255, 0.03);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -22,8 +23,15 @@ body {
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .animate-fade-in {
@@ -34,13 +42,394 @@ body {
 ::-webkit-scrollbar {
     width: 6px;
 }
+
 ::-webkit-scrollbar-track {
     background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.1);
     border-radius: 10px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
     background: rgba(255, 255, 255, 0.2);
+}
+
+/* Navigation Active State */
+.nav-btn.active .icon-container {
+    background: rgba(99, 102, 241, 0.2);
+}
+
+.nav-btn.active i,
+.nav-btn.active span {
+    color: rgb(129, 140, 248) !important;
+}
+
+/* Focus Preset Styles */
+.preset-btn {
+    position: relative;
+    overflow: hidden;
+}
+
+.preset-btn.active {
+    border-color: rgb(99, 102, 241) !important;
+    background: rgba(99, 102, 241, 0.1);
+}
+
+.preset-btn:hover {
+    transform: translateY(-2px);
+}
+
+.preset-btn:active {
+    transform: scale(0.98);
+}
+
+/* Circular Progress Ring */
+.progress-ring-circle {
+    transition: stroke-dashoffset 1s linear;
+    stroke-linecap: round;
+    transform: rotate(-90deg);
+    transform-origin: 50% 50%;
+}
+
+/* Session Complete Animation */
+@keyframes bounce {
+
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.1);
+    }
+}
+
+.session-complete {
+    animation: bounce 0.5s ease;
+}
+
+/* Break Screen Pulse */
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.7;
+    }
+}
+
+.break-pulse {
+    animation: pulse 2s ease-in-out infinite;
+}
+
+/* Priority Tasks (Three-Star System) */
+/* Priority Stars (Enhanced) */
+.priority-star {
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.priority-star.big {
+    width: 3rem;
+    height: 3rem;
+}
+
+.priority-star.empty {
+    border-style: dashed;
+    animation: pulse-border 2s infinite;
+}
+
+@keyframes pulse-border {
+
+    0%,
+    100% {
+        border-color: rgba(245, 158, 11, 0.2);
+    }
+
+    50% {
+        border-color: rgba(245, 158, 11, 0.6);
+    }
+}
+
+/* Blocked Focus Button */
+.btn-blocked {
+    opacity: 0.5;
+    cursor: not-allowed;
+    filter: grayscale(0.5);
+}
+
+.lock-message {
+    color: #f87171;
+    font-size: 0.75rem;
+    margin-top: 0.5rem;
+    font-style: italic;
+}
+
+/* User Mode Toggle Dot */
+.user-mode-adult #user-mode-dot {
+    left: 1.25rem !important;
+    background-color: #60a5fa !important;
+    /* Blue for adult */
+}
+
+/* Focus Enhancements */
+.noise-btn.active {
+    background: rgba(99, 102, 241, 0.2);
+    color: #818cf8;
+    box-shadow: 0 0 15px rgba(99, 102, 241, 0.3);
+}
+
+.focus-checklist-item:checked+span {
+    text-decoration: line-through;
+    color: #64748b;
+}
+
+#focus-quote-container {
+    transition: all 0.5s ease;
+}
+
+.animate-pulse {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: .7;
+        transform: scale(1.05);
+    }
+}
+
+#heatmap-container::-webkit-scrollbar {
+    height: 4px;
+}
+
+#heatmap-container::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+#heatmap-container::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+}
+
+#heatmap-container::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.level-badge-glow {
+    filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.5));
+}
+
+/* Bubble UI */
+.bubble-item {
+    cursor: pointer;
+    border: 2px solid transparent;
+}
+
+.bubble-active {
+    border-color: #6366f1 !important;
+    background: rgba(99, 102, 241, 0.1) !important;
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.2);
+    transform: scale(1) !important;
+}
+
+.bubble-active .bubble-icon-bg {
+    box-shadow: 0 0 10px rgba(99, 102, 241, 0.4);
+}
+
+.animate-bounce {
+    animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+
+    0%,
+    100% {
+        transform: translateY(-25%);
+        animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
+    }
+
+    50% {
+        transform: translateY(0);
+        animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+    }
+}
+
+.priority-star.completed {
+    background: rgba(251, 191, 36, 0.2);
+    border-color: rgb(251, 191, 36);
+}
+
+.priority-star:hover {
+    transform: scale(1.1);
+}
+
+.priority-star:active {
+    transform: scale(0.95);
+}
+
+/* Dragon Slayer Badge */
+#dragon-slayer-badge {
+    animation: dragonPulse 2s ease-in-out infinite;
+}
+
+@keyframes dragonPulse {
+
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+    }
+
+    50% {
+        box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+    }
+}
+
+/* Silent Room Mode */
+#silent-room-overlay {
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+}
+
+/* Breathing Circle Animation */
+.breathing-circle {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.25) 0%, rgba(99, 102, 241, 0) 70%);
+    box-shadow: 0 0 40px rgba(99, 102, 241, 0.1);
+    animation: breathe 5s ease-in-out infinite;
+    border: 1px solid rgba(99, 102, 241, 0.1);
+}
+
+@keyframes breathe {
+
+    0%,
+    100% {
+        transform: scale(1);
+        opacity: 0.4;
+    }
+
+    50% {
+        transform: scale(1.4);
+        opacity: 0.7;
+    }
+}
+
+/* Silent Room Exit Button Hover */
+#silent-room-overlay button:hover i {
+    transform: rotate(90deg);
+}
+
+#silent-room-overlay button i {
+    transition: transform 0.3s ease;
+}
+
+/* Kids Gamification Styles */
+
+/* Star Counter */
+.star-counter {
+    background: rgba(251, 191, 36, 0.1);
+    border: 1px solid rgba(251, 191, 36, 0.2);
+    border-radius: 9999px;
+    padding: 0.5rem 1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    animation: fadeIn 0.5s ease-out;
+}
+
+/* Confetti */
+.confetti-piece {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    top: -20px;
+    z-index: 200;
+    pointer-events: none;
+    border-radius: 2px;
+}
+
+@keyframes fall {
+    to {
+        transform: translateY(100vh) rotate(360deg);
+    }
+}
+
+/* Treasure Chest Overlay */
+#treasure-chest-overlay {
+    backdrop-filter: blur(8px);
+    transition: opacity 0.5s ease;
+}
+
+.treasure-chest {
+    font-size: 8rem;
+    cursor: pointer;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    display: inline-block;
+}
+
+.treasure-chest:hover {
+    transform: scale(1.1);
+}
+
+.treasure-chest.wiggle {
+    animation: wiggle 0.5s ease-in-out infinite;
+}
+
+@keyframes wiggle {
+
+    0%,
+    100% {
+        transform: rotate(0);
+    }
+
+    25% {
+        transform: rotate(-10deg);
+    }
+
+    75% {
+        transform: rotate(10deg);
+    }
+}
+
+.reward-emoji {
+    font-size: 6rem;
+    animation: rewardPop 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes rewardPop {
+    0% {
+        transform: scale(0);
+        opacity: 0;
+    }
+
+    50% {
+        transform: scale(1.5);
+        opacity: 1;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.star-collect-anim {
+    position: fixed;
+    z-index: 210;
+    font-size: 2rem;
+    pointer-events: none;
+    transition: all 0.8s ease-in;
 }

@@ -1,17 +1,236 @@
+// Fallback for crypto.randomUUID() for older browsers
+function generateUUID() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+    }
+    // Fallback implementation
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+    });
+}
+
+// Time-based Greeting
+function updateGreeting() {
+    const greetingEl = document.getElementById('greeting-text');
+    if (!greetingEl) return;
+
+    const hour = new Date().getHours();
+    let greeting = 'Guten Tag!';
+
+    if (hour >= 5 && hour < 11) {
+        greeting = 'Guten Morgen!';
+    } else if (hour >= 11 && hour < 14) {
+        greeting = 'Mahlzeit!';
+    } else if (hour >= 14 && hour < 18) {
+        greeting = 'Guten Tag!';
+    } else if (hour >= 18 && hour < 22) {
+        greeting = 'Guten Abend!';
+    } else {
+        greeting = 'Abendschicht?';
+    }
+
+    greetingEl.textContent = greeting;
+}
+
+// Weather Integration (using Open-Meteo API)
+async function fetchWeather() {
+    const widget = document.getElementById('weather-header');
+    if (!widget) return;
+
+    try {
+        // Default location (Berlin)
+        const lat = 51.21;
+        const lon = 10.45;
+        // Extended fetch to include humidity and wind for the detail popover
+        const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,is_day,weather_code,wind_speed_10m&timezone=Europe%2FBerlin`);
+
+        if (!response.ok) throw new Error('Weather API error');
+
+        const data = await response.json();
+        const current = data.current;
+
+        // Update Header DOM (Compact)
+        const tempEl = document.getElementById('weather-temp-header');
+        const iconContainer = document.getElementById('weather-icon-header');
+        const weatherInfo = getWeatherInfo(current.weather_code, current.is_day);
+
+        if (tempEl) tempEl.textContent = `${Math.round(current.temperature_2m)}°C`;
+        if (iconContainer) {
+            iconContainer.innerHTML = `<i data-lucide="${weatherInfo.icon}" class="w-4 h-4"></i>`;
+        }
+
+        // Update Popover DOM (Details)
+        const detailIcon = document.getElementById('weather-icon-detail');
+        const detailTemp = document.getElementById('weather-temp-detail');
+        const detailDesc = document.getElementById('weather-desc-detail');
+        const detailWind = document.getElementById('weather-wind-detail');
+        const detailHumidity = document.getElementById('weather-humidity-detail');
+
+        if (detailIcon) detailIcon.innerHTML = `<i data-lucide="${weatherInfo.icon}" class="w-8 h-8"></i>`;
+        if (detailTemp) detailTemp.textContent = `${Math.round(current.temperature_2m)}°C`;
+        if (detailDesc) detailDesc.textContent = weatherInfo.text;
+        if (detailWind) detailWind.textContent = `${Math.round(current.wind_speed_10m)} km/h`;
+        if (detailHumidity) detailHumidity.textContent = `${current.relative_humidity_2m}%`;
+
+        widget.classList.remove('hidden');
+        lucide.createIcons();
+    } catch (e) {
+        console.error("Weather fetch failed:", e);
+        widget.classList.add('hidden');
+    }
+}
+
+function toggleWeatherDetails(event) {
+    if (event) event.stopPropagation();
+    const popover = document.getElementById('weather-details-popover');
+    if (!popover) return;
+
+    const isHidden = popover.classList.contains('hidden');
+
+    if (isHidden) {
+        popover.classList.remove('hidden');
+        // Add one-time listener to close when clicking outside
+        const closeHandler = (e) => {
+            if (!popover.contains(e.target)) {
+                popover.classList.add('hidden');
+                document.removeEventListener('click', closeHandler);
+            }
+        };
+        setTimeout(() => document.addEventListener('click', closeHandler), 1);
+    } else {
+        popover.classList.add('hidden');
+    }
+}
+
+function getWeatherInfo(code, isDay) {
+    const mapping = {
+        0: { text: 'Klarer Himmel', icon: isDay ? 'sun' : 'moon' },
+        1: { text: 'Heiter', icon: isDay ? 'cloud-sun' : 'cloud-moon' },
+        2: { text: 'Leicht bewölkt', icon: 'cloud' },
+        3: { text: 'Bewölkt', icon: 'cloud' },
+        45: { text: 'Nebel', icon: 'cloud-fog' },
+        48: { text: 'Raureifnebel', icon: 'cloud-fog' },
+        51: { text: 'Leichter Niesel', icon: 'cloud-drizzle' },
+        53: { text: 'Nieselregen', icon: 'cloud-drizzle' },
+        55: { text: 'Starker Niesel', icon: 'cloud-drizzle' },
+        61: { text: 'Leichter Regen', icon: 'cloud-rain' },
+        63: { text: 'Regen', icon: 'cloud-rain' },
+        65: { text: 'Starker Regen', icon: 'cloud-rain' },
+        71: { text: 'Leichter Schneefall', icon: 'cloud-snow' },
+        73: { text: 'Schneefall', icon: 'cloud-snow' },
+        75: { text: 'Starker Schneefall', icon: 'cloud-snow' },
+        80: { text: 'Leichte Regenschauer', icon: 'cloud-rain-wind' },
+        81: { text: 'Regenschauer', icon: 'cloud-rain-wind' },
+        82: { text: 'Starke Regenschauer', icon: 'cloud-rain' },
+        95: { text: 'Gewitter', icon: 'cloud-lightning' }
+    };
+
+    return mapping[code] || { text: 'Unbekannt', icon: 'cloud' };
+}
+
+// Focus Mode Theme Toggle
+function toggleFocusTheme(enable) {
+    const body = document.getElementById('app-body');
+    if (!body) return;
+
+    if (enable) {
+        // Darker, reduced theme for focus mode
+        body.style.background = 'radial-gradient(circle at top center, #0f172a 0%, #020617 100%)';
+        body.style.transition = 'background 0.5s ease';
+    } else {
+        // Normal theme
+        body.style.background = '';
+        body.style.transition = 'background 0.5s ease';
+    }
+}
+
+// Focus Mode Presets (Pomodoro-style)
+const FOCUS_PRESETS = {
+    klassik: {
+        name: 'Klassik',
+        icon: 'clock',
+        workDuration: 25 * 60,      // 25 minutes
+        breakDuration: 5 * 60,       // 5 minutes
+        sessions: 4,                 // 4 sessions before long break
+        longBreak: 15 * 60,          // 15 minutes
+        color: 'indigo',
+        description: 'Pomodoro-Technik'
+    },
+    tiefgang: {
+        name: 'Tiefgang',
+        icon: 'brain',
+        workDuration: 60 * 60,      // 60 minutes
+        breakDuration: 10 * 60,      // 10 minutes
+        sessions: 2,                 // 2 sessions before long break
+        longBreak: 20 * 60,          // 20 minutes
+        color: 'violet',
+        description: 'Deep Work'
+    },
+    power: {
+        name: 'Power-Start',
+        icon: 'zap',
+        workDuration: 10 * 60,      // 10 minutes
+        breakDuration: 2 * 60,       // 2 minutes
+        sessions: 6,                 // 6 sessions before long break
+        longBreak: 10 * 60,          // 10 minutes
+        color: 'amber',
+        description: 'Schneller Sprint'
+    },
+    kids: {
+        name: 'Flitzer-Zeit',
+        icon: 'bike',
+        workDuration: 15 * 60,      // 15 minutes
+        breakDuration: 5 * 60,       // 5 minutes
+        sessions: 4,                 // 4 sessions before long break
+        longBreak: 20 * 60,          // 20 minutes
+        color: 'emerald',
+        description: 'Hausaufgaben & Bewegung'
+    },
+    custom: {
+        name: 'Individuell',
+        icon: 'settings-2',
+        workDuration: 30 * 60,
+        breakDuration: 5 * 60,
+        sessions: 4,
+        longBreak: 15 * 60,
+        color: 'slate',
+        description: 'Eigene Zeit festlegen'
+    }
+};
+
+
+
 // State
 let state = {
     projects: [], // Now "Bereiche"
-    activities: [], // New "Pojekte/Aktivitäten"
+    activities: [], // New "Projekte/Aktivitäten"
     entries: [],
     activeEntry: null,
     templates: [],
     focus: {
-        active: false,
-        remainingSeconds: 30 * 60,
-        totalSeconds: 30 * 60,
-        interval: null,
-        reason: 'concentration'
+        activePreset: 'klassik',     // Current preset ID
+        active: false,                // Timer running
+        paused: false,                // Timer paused
+        isBreak: false,               // Currently in break
+        currentSession: 0,            // Current session number (0-based)
+        completedSessions: [],        // Array of completed session timestamps
+        remainingSeconds: 25 * 60,    // Time left
+        totalSeconds: 25 * 60,        // Total time for current phase
+        interval: null,               // Timer interval ID
+        reason: 'concentration',      // Legacy field
+        stars: 0                      // Earned stars counter
     },
+    priorityTasks: [
+        { text: '', completed: false },
+        { text: '', completed: false },
+        { text: '', completed: false }
+    ],
+    silentRoomActive: false,
+    userMode: 'child', // 'adult' or 'child'
+    activeChecklist: [], // Array of active bubbles: { id, text, icon, active }
+    activeNoise: null, // 'rain', 'white', 'cafe' or null
     settings: {
         focusLength: 30,
         dailyTargetMinutes: 480 // Default 8h
@@ -24,11 +243,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function init() {
+    console.log('=== INIT STARTED ===');
     loadData();
     if (state.projects.length === 0) initDefaultProjects();
     if (!state.activities || state.activities.length === 0) initDefaultActivities();
     if (state.templates.length === 0) initDefaultTemplates();
 
+    updateGreeting(); // New: Time-based greeting
+    fetchWeather(); // New: Weather integration
     renderDate();
     startClock();
     renderProjects();
@@ -46,7 +268,117 @@ function init() {
     // Set Settings UI
     const hoursSelect = document.getElementById('settings-hours');
     if (hoursSelect) hoursSelect.value = state.settings.dailyTargetMinutes;
+
+    // Load Priority Tasks
+    loadPriorityTasks();
+
+    // Update Dragon Slayer Badge
+    updateDragonSlayerBadge();
+
+    // Initialize Star Counter (Kids Gamification)
+    if (typeof updateStarCounterUI === 'function') {
+        updateStarCounterUI();
+    }
+
+    // Initialize Lock State for Focus Button
+    updateFocusLockUI();
+
+    // Initialize User Mode UI (Adult/Child)
+    updateUserModeUI();
+
+    // Initialize Dynamic Checklist
+    if (typeof renderDynamicChecklist === 'function') {
+        renderDynamicChecklist();
+    }
+
+    // Initialize PWA Features
+    initPWA();
+
+    // Show dashboard by default
+    switchView('dashboard');
 }
+
+// PWA Features: Service Worker, Badging & Notifications
+function initPWA() {
+    // 1. Register Service Worker
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js')
+                .then(reg => console.log('Service Worker registered:', reg))
+                .catch(err => console.error('Service Worker registration failed:', err));
+        });
+    }
+
+    // 2. Initialize UI States
+    updateNotificationUI();
+
+    // 3. Online/Offline Listeners
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+    updateOnlineStatus();
+}
+
+function requestNotificationPermission() {
+    if (!("Notification" in window)) {
+        alert("Dieser Browser unterstützt leider keine Benachrichtigungen.");
+        return;
+    }
+
+    Notification.requestPermission().then(permission => {
+        updateNotificationUI();
+        if (permission === "granted") {
+            sendNotification("TimeHub", "Benachrichtigungen sind jetzt aktiv! 🎉");
+        }
+    });
+}
+
+function updateNotificationUI() {
+    const btn = document.getElementById('btn-pwa-notif');
+    if (!btn) return;
+
+    if (Notification.permission === "granted") {
+        btn.textContent = "Aktiviert";
+        btn.classList.replace('bg-indigo-500/20', 'bg-emerald-500/20');
+        btn.classList.replace('text-indigo-400', 'text-emerald-400');
+        btn.disabled = true;
+    } else if (Notification.permission === "denied") {
+        btn.textContent = "Blockiert";
+        btn.classList.replace('bg-indigo-500/20', 'bg-red-500/20');
+        btn.classList.replace('text-indigo-400', 'text-red-400');
+    }
+}
+
+function updateOnlineStatus() {
+    const isOnline = navigator.onLine;
+    const statusEl = document.getElementById('offline-indicator');
+    if (statusEl) {
+        if (isOnline) {
+            statusEl.classList.add('hidden');
+        } else {
+            statusEl.classList.remove('hidden');
+        }
+    }
+}
+
+function updateAppBadge(count) {
+    if ('setAppBadge' in navigator) {
+        if (count > 0) {
+            navigator.setAppBadge(count).catch(err => console.error('Badging failed:', err));
+        } else {
+            navigator.clearAppBadge().catch(err => console.error('Clear badge failed:', err));
+        }
+    }
+}
+
+function sendNotification(title, body) {
+    if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, {
+            body: body,
+            icon: '/icon-192.png'
+        });
+    }
+}
+
 
 function initDefaultProjects() {
     state.projects = [
@@ -115,6 +447,112 @@ function saveSettings() {
     }
 }
 
+// User Mode Switching (Adult vs Child)
+function toggleUserMode() {
+    state.userMode = state.userMode === 'adult' ? 'child' : 'adult';
+    updateUserModeUI();
+    updateFocusLockUI(); // Re-check lock based on mode
+    saveData();
+}
+
+function updateUserModeUI() {
+    const isAdult = state.userMode === 'adult';
+    const icon = document.getElementById('user-mode-icon');
+    const label = document.getElementById('user-mode-label');
+    const priorityTitle = document.getElementById('priority-title');
+    const prioritySub = document.getElementById('priority-subtitle');
+
+    // Update Toggle Icon & Label
+    if (icon) icon.innerHTML = isAdult ? '<i data-lucide="user"></i>' : '<i data-lucide="smile"></i>';
+    if (label) label.textContent = isAdult ? 'Erwachsener' : 'Kind';
+
+    // Body class for CSS targeting
+    if (isAdult) {
+        document.body.classList.add('user-mode-adult');
+    } else {
+        document.body.classList.remove('user-mode-adult');
+    }
+
+    // Update Priority Section Text
+    if (priorityTitle) priorityTitle.textContent = isAdult ? 'Wichtige Tagesziele' : 'Deine 3 Abenteuer';
+    if (prioritySub) prioritySub.textContent = isAdult ? 'Konzentriere dich auf das Wesentliche' : 'Sterne verdienen durch Aufgaben';
+
+    // Update Input Placeholders
+    for (let i = 0; i < 3; i++) {
+        const input = document.getElementById(`priority-task-${i}`);
+        if (input) {
+            input.placeholder = isAdult ? `Ziel ${i + 1}...` : `Abenteuer ${i + 1}...`;
+        }
+    }
+
+    lucide.createIcons();
+}
+
+// View Switching
+function switchView(viewId) {
+    // Hard Lock: Check if 3 priorities are set before allowing Focus View
+    // BYPASS if Adult Mode
+    if (viewId === 'focus' && state.userMode === 'child') {
+        const setPriorities = state.priorityTasks.filter(t => t.text && t.text.trim() !== '').length;
+        if (setPriorities < 3) {
+            updateFocusLockUI(true);
+            return; // Block navigation
+        }
+    }
+
+    updateFocusLockUI(false);
+
+    // Hide all views
+    const views = ['view-dashboard', 'view-tracker', 'view-focus', 'view-history', 'view-settings'];
+    views.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.classList.add('hidden');
+        }
+    });
+
+    // Show target view
+    const targetView = document.getElementById('view-' + viewId);
+    if (targetView) {
+        targetView.classList.remove('hidden');
+    }
+
+    // Update navigation highlighting
+    const navButtons = {
+        dashboard: 'nav-dashboard',
+        tracker: 'nav-tracker',
+        focus: 'nav-focus',
+        history: 'nav-history',
+        settings: 'nav-settings'
+    };
+
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+    const activeBtn = document.getElementById(navButtons[viewId]);
+    if (activeBtn) {
+        activeBtn.classList.add('active');
+    }
+
+    // Apply focus mode theme if switching to focus view
+    if (viewId === 'focus') {
+        toggleFocusTheme(true);
+    } else {
+        toggleFocusTheme(false);
+    }
+
+    // Refresh specific views
+    if (viewId === 'history') {
+        renderStats();
+        renderCalendar();
+        renderCharts();
+        updateGamificationUI();
+        if (typeof renderHeatmap === 'function') renderHeatmap();
+    }
+
+    lucide.createIcons();
+    console.log('=== View switch complete ===');
+}
+
+
 // ... (renderDate, renderProjects, setupEventListeners existing code) ...
 
 function renderTemplates() {
@@ -168,7 +606,7 @@ function applyTemplate(id) {
         const now = new Date();
         // Create entry for today with full duration
         const entry = {
-            id: crypto.randomUUID(),
+            id: generateUUID(),
             projectId: 'template', // Special ID or mapped to a "General" project?
             projectName: t.name,   // Store name directly for simplicity
             start: new Date(now.setHours(8, 0, 0, 0)).toISOString(),
@@ -201,20 +639,7 @@ function exportData() {
     a.click();
 }
 
-function switchView(viewId) {
-    // Hide all views (simple approach for now, assuming view-tracker, view-settings etc.)
-    ['tracker-card', 'view-settings'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('hidden');
-    });
-
-    if (viewId === 'settings') {
-        document.getElementById('view-settings').classList.remove('hidden');
-    } else if (viewId === 'tracker') {
-        document.getElementById('tracker-card').classList.remove('hidden');
-    }
-    // ... handle other views
-}
+// switchView function is defined below (line 796) - this duplicate has been removed
 
 function renderDate() {
     const el = document.getElementById('current-date');
@@ -322,13 +747,9 @@ function setupEventListeners() {
 
     const btnSettings = document.getElementById('btn-settings');
     if (btnSettings) {
-        console.log("Settings button found, attaching listener");
         btnSettings.addEventListener('click', () => {
-            console.log("Settings button clicked");
             switchView('settings');
         });
-    } else {
-        console.error("Settings button NOT found during init");
     }
 }
 
@@ -385,7 +806,7 @@ function handleTimeClock(action) {
 
     // Start new entry
     state.activeEntry = {
-        id: crypto.randomUUID(),
+        id: generateUUID(),
         areaId: areaId,
         areaName: areaName,
         projectId: activityId || areaId, // Fallback to area if no activity
@@ -528,6 +949,9 @@ function updateFocusTheme() {
         const isActive = state.focus.active;
         const icon = btn.querySelector('i');
 
+        // Add null check for icon
+        if (!icon) return;
+
         // Remove old bg classes
         btn.classList.remove('bg-indigo-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'hover:bg-indigo-400', 'hover:bg-emerald-400', 'hover:bg-violet-400', 'hover:bg-amber-400');
 
@@ -565,10 +989,12 @@ function toggleFocusTimer() {
         // Pause
         clearInterval(state.focus.interval);
         state.focus.active = false;
+        updateAppBadge(0); // Clear badge on pause
     } else {
         // Start
         state.focus.active = true;
         state.focus.interval = setInterval(tickFocus, 1000);
+        updateAppBadge(Math.floor(state.focus.remainingSeconds / 60));
     }
 
     updateFocusTheme(); // Re-render button state
@@ -581,6 +1007,7 @@ function resetFocusTimer() {
     state.focus.totalSeconds = state.focus.remainingSeconds;
 
     updateFocusDisplay();
+    updateAppBadge(0); // Clear badge on reset
 
     // Reset Icon
     const btn = document.getElementById('btn-focus-toggle');
@@ -597,15 +1024,20 @@ function tickFocus() {
     if (state.focus.remainingSeconds > 0) {
         state.focus.remainingSeconds--;
         updateFocusDisplay();
+
+        // Update Badge every minute
+        if (state.focus.remainingSeconds % 60 === 0) {
+            updateAppBadge(Math.floor(state.focus.remainingSeconds / 60));
+        }
     } else {
         // Finished
         clearInterval(state.focus.interval);
         state.focus.active = false;
+        updateAppBadge(0); // Clear badge on finish
 
         // Notify
-        if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("Fokus beendet!", { body: "Zeit für eine Pause." });
-        } else {
+        sendNotification("Fokus beendet!", "Zeit für eine Pause.");
+        if (!("Notification" in window && Notification.permission === "granted")) {
             alert("Fokus Zeit beendet!");
         }
 
@@ -619,7 +1051,451 @@ function updateFocusDisplay() {
 
     const m = Math.floor(state.focus.remainingSeconds / 60);
     const s = state.focus.remainingSeconds % 60;
-    el.textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+// Priority Tasks (Three-Star System)
+function savePriorityTask(index, text) {
+    if (index >= 0 && index < 3) {
+        state.priorityTasks[index].text = text;
+        updatePriorityTaskUI(index);
+        updateFocusLockUI(); // Re-check if we can unlock focus button
+        saveData();
+    }
+}
+
+function togglePriorityTask(index) {
+    if (index >= 0 && index < 3) {
+        state.priorityTasks[index].completed = !state.priorityTasks[index].completed;
+        updatePriorityTaskUI(index);
+        saveData();
+    }
+}
+
+function updatePriorityTaskUI(index) {
+    const button = document.getElementById(`star-btn-${index}`);
+    const input = document.getElementById(`priority-task-${index}`);
+
+    if (!button || !input) return;
+
+    const task = state.priorityTasks[index];
+
+    // Handle Button State (Star vs Check)
+    if (task.completed) {
+        button.classList.remove('empty');
+        button.classList.add('bg-amber-500/20', 'border-amber-500/60');
+        button.innerHTML = '<i data-lucide="check" class="w-8 h-8 text-amber-500"></i>';
+        input.classList.add('line-through', 'text-slate-500');
+    } else {
+        button.classList.remove('bg-amber-500/20', 'border-amber-500/60');
+
+        if (task.text && task.text.trim() !== '') {
+            button.classList.remove('empty');
+            button.innerHTML = '<i data-lucide="star" class="w-8 h-8 text-amber-500/40"></i>';
+        } else {
+            button.classList.add('empty');
+            button.innerHTML = '<i data-lucide="star" class="w-8 h-8 text-amber-500/10"></i>';
+        }
+
+        input.classList.remove('line-through', 'text-slate-500');
+    }
+
+    lucide.createIcons();
+}
+
+function updateFocusLockUI(showAlert = false) {
+    const focusBtn = document.getElementById('btn-dashboard-focus');
+    const lockMsg = document.getElementById('focus-lock-msg');
+    const subtitle = document.getElementById('focus-btn-subtitle');
+
+    if (!focusBtn || !lockMsg || !subtitle) return;
+
+    const setPriorities = state.priorityTasks.filter(t => t.text && t.text.trim() !== '').length;
+    const isLocked = state.userMode === 'child' && setPriorities < 3;
+
+    if (isLocked) {
+        focusBtn.classList.add('btn-blocked');
+        lockMsg.classList.remove('hidden');
+        subtitle.classList.add('hidden');
+
+        if (showAlert) {
+            // Smoothly scroll to priorities if someone clicks while locked
+            document.querySelector('.glass-card.border-b-4.border-amber-500\\/20').scrollIntoView({ behavior: 'smooth' });
+
+            // Temporary flash effect on empty stars
+            document.querySelectorAll('.priority-star.empty').forEach(el => {
+                el.style.transform = 'scale(1.1)';
+                setTimeout(() => el.style.transform = 'scale(1)', 300);
+            });
+        }
+    } else {
+        focusBtn.classList.remove('btn-blocked');
+        lockMsg.classList.add('hidden');
+        subtitle.classList.remove('hidden');
+    }
+}
+
+function loadPriorityTasks() {
+    for (let i = 0; i < 3; i++) {
+        const input = document.getElementById(`priority-task-${i}`);
+        if (input && state.priorityTasks[i]) {
+            input.value = state.priorityTasks[i].text;
+            updatePriorityTaskUI(i);
+        }
+    }
+}
+
+// Dragon Slayer Mode (Eat the Frog)
+function isFirstSessionToday() {
+    const today = new Date().toISOString().split('T')[0];
+
+    // Check if we have any completed sessions today
+    const todaySessions = state.focus.completedSessions.filter(timestamp => {
+        const sessionDate = new Date(timestamp).toISOString().split('T')[0];
+        return sessionDate === today;
+    });
+
+    return todaySessions.length === 0;
+}
+
+function updateDragonSlayerBadge() {
+    const badge = document.getElementById('dragon-slayer-badge');
+    if (!badge) return;
+
+    if (isFirstSessionToday() && !state.focus.active) {
+        badge.classList.remove('hidden');
+    } else {
+        badge.classList.add('hidden');
+    }
+}
+
+// Silent Room Mode (Fullscreen Focus)
+function toggleSilentRoom() {
+    state.silentRoomActive = !state.silentRoomActive;
+    const overlay = document.getElementById('silent-room-overlay');
+
+    if (!overlay) return;
+
+    if (state.silentRoomActive) {
+        // Enter Silent Room
+        overlay.classList.remove('hidden');
+        updateSilentRoomDisplay();
+
+        // Request fullscreen (optional, may fail on some browsers)
+        if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(err => {
+                console.log('Fullscreen not available:', err);
+            });
+        }
+    } else {
+        // Exit Silent Room
+        overlay.classList.add('hidden');
+
+        // Exit fullscreen
+        if (document.fullscreenElement) {
+            document.exitFullscreen();
+        }
+    }
+}
+
+function updateSilentRoomDisplay() {
+    const timer = document.getElementById('silent-room-timer');
+    const session = document.getElementById('silent-room-session');
+
+    if (timer) {
+        const m = Math.floor(state.focus.remainingSeconds / 60);
+        const s = state.focus.remainingSeconds % 60;
+        timer.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    if (session) {
+        const preset = FOCUS_PRESETS[state.focus.activePreset];
+        const current = state.focus.currentSession + 1;
+        const total = preset.sessions;
+        const presetName = preset.name || 'Klassik';
+        session.textContent = `Session ${current}/${total} · ${presetName}`;
+    }
+}
+
+// ESC key handler for Silent Room
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.silentRoomActive) {
+        toggleSilentRoom();
+    }
+});// Kids Gamification Logic (Confetti, Stars, Treasure Chest)
+function launchConfetti() {
+    const colors = ['#f44336', '#e91e63', '#9c27b0', '#673ab7', '#3f51b5', '#2196f3', '#03a9f4', '#00bcd4', '#009688', '#4caf50', '#8bc34a', '#cddc39', '#ffeb3b', '#ffc107', '#ff9800', '#ff5722'];
+
+    for (let i = 0; i < 100; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + 'vw';
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.transform = 'rotate(' + Math.random() * 360 + 'deg)';
+        piece.style.animation = `fall ${Math.random() * 3 + 2}s linear forwards`;
+        document.body.appendChild(piece);
+
+        // Remove after animation
+        setTimeout(() => piece.remove(), 5000);
+    }
+}
+
+function updateStarCounterUI() {
+    const el = document.getElementById('focus-star-count');
+    if (el) {
+        el.textContent = state.focus.stars || 0;
+        el.parentElement.classList.add('animate-bounce');
+        setTimeout(() => el.parentElement.classList.remove('animate-bounce'), 1000);
+    }
+}
+
+function showTreasureChest() {
+    const overlay = document.getElementById('treasure-chest-overlay');
+    const chest = document.getElementById('treasure-chest');
+    const reward = document.getElementById('reward-display');
+
+    if (!overlay || !chest || !reward) return;
+
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
+    setTimeout(() => {
+        overlay.style.opacity = '1';
+        overlay.style.pointerEvents = 'auto';
+    }, 10);
+
+    chest.classList.remove('hidden');
+    reward.classList.add('hidden');
+}
+
+function openTreasureChest() {
+    const chest = document.getElementById('treasure-chest');
+    const reward = document.getElementById('reward-display');
+    const emoji = document.getElementById('reward-emoji');
+
+    if (!chest || !reward || !emoji) return;
+
+    // Rewards pool
+    const rewards = ['🦖', '🍦', '🚀', '🦄', '🎮', '🍕', '🦁', '🍭', '🎨', '⚽', '🎸', '🍩'];
+    const randomReward = rewards[Math.floor(Math.random() * rewards.length)];
+
+    chest.classList.add('hidden');
+    reward.classList.remove('hidden');
+    emoji.textContent = randomReward;
+
+    // Add star
+    state.focus.stars = (state.focus.stars || 0) + 1;
+    updateStarCounterUI();
+    saveData();
+
+    // Sound effect (optional if we had a coin sound)
+    const sound = document.getElementById('break-sound');
+    if (sound) sound.play();
+}
+
+// Focus Extensions: Dynamic Checklists & Bubbles
+const CHECKLIST_POOLS = {
+    klassik: [
+        { text: "Schreibtisch frei? 🧹", icon: "trash-2" },
+        { text: "Nachrichten aus? 🔕", icon: "bell-off" },
+        { text: "Licht & Luft okay? 🌿", icon: "wind" },
+        { text: "Sitzposition geprüft? 🪑", icon: "user-check" },
+        { text: "Wasser bereit? 💧", icon: "droplets" }
+    ],
+    power: [
+        { text: "Schlimmste Aufgabe gewählt? 🐉", icon: "target" },
+        { text: "Timer im Blick? ⏱️", icon: "timer" },
+        { text: "Keine Ausreden mehr? 🚫", icon: "x-circle" },
+        { text: "Belohnung nachher klar? ☕", icon: "gift" },
+        { text: "Tief durchgeatmet? 🌬️", icon: "activity" }
+    ],
+    kids: [
+        { text: "Raketentreibstoff getrunken? 🥛", icon: "rocket" },
+        { text: "Stifte gespitzt? ✏️", icon: "edit-3" },
+        { text: "Sitzkissen gemütlich? ☁️", icon: "tent" },
+        { text: "Stör-Geister vertrieben? 👻", icon: "ghost" },
+        { text: "Bereit zum Flitzen? ⚡", icon: "zap" }
+    ]
+};
+
+function renderDynamicChecklist() {
+    const container = document.getElementById('focus-checklist-bubbles');
+    if (!container) return;
+
+    const presetId = state.focus.activePreset || 'klassik';
+    const pool = CHECKLIST_POOLS[presetId] || CHECKLIST_POOLS.klassik;
+
+    // Shuffle and pick 3
+    const shuffled = [...pool].sort(() => 0.5 - Math.random());
+    state.activeChecklist = shuffled.slice(0, 3).map((item, idx) => ({
+        ...item,
+        id: idx,
+        active: false
+    }));
+
+    // Render Bubbles
+    container.innerHTML = state.activeChecklist.map((item, idx) => `
+        <button onclick="toggleChecklistBubble(${idx})" 
+            id="bubble-${idx}"
+            class="bubble-item flex flex-col items-center gap-2 p-4 glass-card transition-all group scale-90 hover:scale-100">
+            <div class="bubble-icon-bg w-12 h-12 rounded-full flex items-center justify-center bg-slate-800 text-slate-500 group-hover:text-slate-300 transition-colors">
+                <i data-lucide="${item.icon}" class="w-6 h-6"></i>
+            </div>
+            <span class="text-[10px] uppercase font-bold tracking-tighter text-slate-500 text-center max-w-[80px] leading-tight group-hover:text-slate-400">
+                ${item.text}
+            </span>
+        </button>
+    `).join('');
+
+    lucide.createIcons();
+    updateChecklistValidation();
+}
+
+function toggleChecklistBubble(index) {
+    if (!state.activeChecklist[index]) return;
+
+    state.activeChecklist[index].active = !state.activeChecklist[index].active;
+
+    const bubble = document.getElementById(`bubble-${index}`);
+    if (bubble) {
+        if (state.activeChecklist[index].active) {
+            bubble.classList.add('bubble-active');
+            bubble.querySelector('.bubble-icon-bg').classList.replace('bg-slate-800', 'bg-indigo-500/20');
+            bubble.querySelector('.bubble-icon-bg').classList.replace('text-slate-500', 'text-indigo-400');
+        } else {
+            bubble.classList.remove('bubble-active');
+            bubble.querySelector('.bubble-icon-bg').classList.replace('bg-indigo-500/20', 'bg-slate-800');
+            bubble.querySelector('.bubble-icon-bg').classList.replace('text-indigo-400', 'text-slate-500');
+        }
+    }
+
+    updateChecklistValidation();
+}
+
+function updateChecklistValidation() {
+    const allActive = state.activeChecklist.every(item => item.active === true);
+    const playBtn = document.getElementById('focus-play-btn');
+
+    if (playBtn) {
+        if (allActive) {
+            playBtn.classList.remove('btn-blocked', 'opacity-50', 'cursor-not-allowed');
+            playBtn.disabled = false;
+        } else {
+            playBtn.classList.add('btn-blocked', 'opacity-50', 'cursor-not-allowed');
+            playBtn.disabled = true;
+        }
+    }
+}
+
+function toggleAmbientNoise(type) {
+    const audioIds = { rain: 'audio-rain', birds: 'audio-birds', waves: 'audio-waves' };
+    const audioId = audioIds[type];
+    const audio = document.getElementById(audioId);
+
+    if (!audio) {
+        console.error(`Audio element not found: ${audioId}`);
+        return;
+    }
+
+    // If clicking same noise, stop it
+    if (state.activeNoise === type) {
+        audio.pause();
+        state.activeNoise = null;
+        console.log(`Paused ambient noise: ${type}`);
+        updateNoiseUI();
+        return;
+    }
+
+    // Stop any current noise
+    if (state.activeNoise) {
+        const prevAudioId = audioIds[state.activeNoise];
+        const prevAudio = document.getElementById(prevAudioId);
+        if (prevAudio) {
+            prevAudio.pause();
+            console.log(`Stopped previous noise: ${state.activeNoise}`);
+        }
+    }
+
+    // Play new noise
+    console.log(`Attempting to play: ${type} from ${audio.src}`);
+    audio.currentTime = 0;
+
+    // Some browsers require explicit load if src changed or on first play
+    audio.load();
+
+    const playPromise = audio.play();
+
+    if (playPromise !== undefined) {
+        playPromise.then(() => {
+            state.activeNoise = type;
+            console.log(`Successfully playing: ${type}`);
+            updateNoiseUI();
+        }).catch(error => {
+            console.error(`Playback failed for ${type}:`, error);
+            state.activeNoise = null;
+            updateNoiseUI();
+
+            // Helpful hint for user interaction requirements
+            if (error.name === 'NotAllowedError') {
+                console.warn('Playback blocked by browser. Please click on the page first.');
+            }
+        });
+    }
+}
+
+function updateNoiseUI() {
+    document.querySelectorAll('.noise-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-500/20', 'text-indigo-400', 'ring-2', 'ring-indigo-500/50');
+    });
+
+    if (state.activeNoise) {
+        const activeBtn = document.getElementById(`noise-${state.activeNoise}`);
+        if (activeBtn) {
+            activeBtn.classList.add('bg-indigo-500/20', 'text-indigo-400', 'ring-2', 'ring-indigo-500/50');
+        }
+    }
+}
+
+const MOTIVATIONAL_QUOTES = [
+    "Starke Session! Du warst richtig fokussiert. 🌟",
+    "Gute Arbeit! Dein Gehirn verdient eine kurze Pause. 🧠",
+    "Geschafft! Ein weiterer Schritt in Richtung deiner Ziele. 🚀",
+    "Fokus-Level: Experte! Zeit zum Durchatmen. ✨",
+    "Hervorragend! Du hast deine Aufmerksamkeit voll im Griff. 💪",
+    "Super gemacht! Jeder Fokus-Moment zählt. 🎯",
+    "Das war pure Konzentration. Du bist on fire! 🔥",
+    "Pause verdient! Du hast heute schon viel geschafft. 🌈"
+];
+
+function showRandomQuote() {
+    const quoteContainer = document.getElementById('focus-quote-container');
+    const quoteText = document.getElementById('focus-quote-text');
+
+    if (!quoteContainer || !quoteText) return;
+
+    const randomQuote = MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)];
+    quoteText.textContent = `"${randomQuote}"`;
+
+    quoteContainer.classList.remove('hidden');
+    setTimeout(() => {
+        quoteContainer.classList.add('animate-fade-in');
+    }, 10);
+
+    // Hide after 10 seconds
+    setTimeout(() => {
+        quoteContainer.classList.add('hidden');
+    }, 15000);
+}
+
+function closeTreasureChest() {
+    const overlay = document.getElementById('treasure-chest-overlay');
+    if (!overlay) return;
+
+    overlay.style.opacity = '0';
+    overlay.style.pointerEvents = 'none';
+    setTimeout(() => {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+    }, 500);
 }
 
 function updateDailyStats() {
@@ -793,115 +1669,6 @@ function updateHistoryStats() {
     }
 }
 
-function switchView(viewId) {
-    console.log("Switching to view:", viewId);
-
-    // Hide all main views
-    const views = ['view-tracker', 'view-settings', 'view-focus', 'view-history'];
-    views.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('hidden');
-    });
-
-    // Determine target ID
-    let targetId = '';
-
-    if (viewId === 'tracker') targetId = 'view-tracker';
-    else if (viewId === 'focus') targetId = 'view-focus';
-    else if (viewId === 'settings') targetId = 'view-settings';
-    else if (viewId === 'history') targetId = 'view-history';
-
-    // Show target
-    if (targetId) {
-        const el = document.getElementById(targetId);
-        if (el) el.classList.remove('hidden');
-    }
-
-    // Update Navigation highlighting using IDs
-    const navMap = {
-        'tracker': 'nav-tracker',
-        'focus': 'nav-focus',
-        'history': 'nav-history'
-    };
-
-    // Remove active class from all nav buttons
-    Object.values(navMap).forEach(navId => {
-        const btn = document.getElementById(navId);
-        if (btn) {
-            btn.classList.remove('active');
-            // Reset colors to default (slate)
-            const icon = btn.querySelector('.icon-container');
-            const text = btn.querySelector('span');
-            if (icon) {
-                icon.classList.remove('bg-indigo-500/20', 'text-indigo-400', 'text-emerald-400', 'text-amber-400');
-                icon.classList.add('text-slate-500');
-            }
-            if (text) {
-                text.classList.remove('text-indigo-400', 'text-emerald-400', 'text-amber-400');
-                text.classList.add('text-slate-500');
-            }
-        }
-    });
-
-    // Add active class to current nav button
-    const activeNavId = navMap[viewId];
-    if (activeNavId) {
-        const activeBtn = document.getElementById(activeNavId);
-        if (activeBtn) {
-            activeBtn.classList.add('active');
-            const icon = activeBtn.querySelector('.icon-container');
-            const text = activeBtn.querySelector('span');
-
-            // Apply appropriate color based on view
-            if (viewId === 'tracker') {
-                if (icon) {
-                    icon.classList.remove('text-slate-500');
-                    icon.classList.add('bg-indigo-500/20', 'text-indigo-400');
-                }
-                if (text) {
-                    text.classList.remove('text-slate-500');
-                    text.classList.add('text-indigo-400');
-                }
-            } else if (viewId === 'focus') {
-                if (icon) {
-                    icon.classList.remove('text-slate-500');
-                    icon.classList.add('text-amber-400');
-                }
-                if (text) {
-                    text.classList.remove('text-slate-500');
-                    text.classList.add('text-amber-400');
-                }
-            } else if (viewId === 'history') {
-                if (icon) {
-                    icon.classList.remove('text-slate-500');
-                    icon.classList.add('text-emerald-400');
-                }
-                if (text) {
-                    text.classList.remove('text-slate-500');
-                    text.classList.add('text-emerald-400');
-                }
-            }
-        }
-    }
-
-    // Re-render UI if switching to tracker
-    if (viewId === 'tracker') {
-        renderUI();
-    }
-
-    // Update visualizations if switching to history
-    if (viewId === 'history') {
-        updateHistoryStats();
-        updateVisualizations();
-        renderCalendar();
-    }
-
-    // Update focus theme if switching to focus
-    if (viewId === 'focus') {
-        updateFocusTheme();
-    }
-}
-
 function renderHistoryList() {
     const list = document.getElementById('history-list');
     if (!list) return;
@@ -1064,4 +1831,95 @@ function saveManualEntry(event) {
     if (typeof renderCalendar === 'function') renderCalendar();
 
     alert("Eintrag erfolgreich gespeichert!");
+}
+// Gamification: Levels, XP & Streaks
+const LEVELS = [
+    { name: "Novize 🧑‍🎓", minXP: 0 },
+    { name: "Fokus-Schüler 📚", minXP: 300 },
+    { name: "Konzentrations-Künstler 🎨", minXP: 1200 },
+    { name: "Deep-Work-Pro 🚀", minXP: 6000 },
+    { name: "Fokus-Meister 🧠", minXP: 15000 },
+    { name: "Zen-Großmeister 🧘", minXP: 30000 }
+];
+
+function calculateGamificationStats() {
+    let totalMinutes = 0;
+    const focusEntries = state.entries.filter(e => e.projectId !== 'break' && e.end);
+
+    // XP Calculation (1 Min = 1 XP)
+    focusEntries.forEach(e => {
+        totalMinutes += (new Date(e.end) - new Date(e.start)) / 60000;
+    });
+
+    // Level Calculation
+    let currentLevel = LEVELS[0];
+    let nextLevel = LEVELS[1];
+
+    for (let i = LEVELS.length - 1; i >= 0; i--) {
+        if (totalMinutes >= LEVELS[i].minXP) {
+            currentLevel = LEVELS[i];
+            nextLevel = LEVELS[i + 1] || null;
+            break;
+        }
+    }
+
+    // Streak Calculation
+    const dates = [...new Set(focusEntries.map(e => e.start.split('T')[0]))].sort().reverse();
+    let streak = 0;
+    let today = new Date().toISOString().split('T')[0];
+    let yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+
+    // Check if streak is still alive (worked today or yesterday)
+    if (dates.length > 0 && (dates[0] === today || dates[0] === yesterday)) {
+        streak = 1;
+        for (let i = 0; i < dates.length - 1; i++) {
+            const d1 = new Date(dates[i]);
+            const d2 = new Date(dates[i + 1]);
+            const diff = (d1 - d2) / (1000 * 60 * 60 * 24);
+
+            if (diff === 1) {
+                streak++;
+            } else {
+                break;
+            }
+        }
+    }
+
+    return { totalMinutes, currentLevel, nextLevel, streak };
+}
+
+function updateGamificationUI() {
+    const stats = calculateGamificationStats();
+
+    // Update Level UI
+    const nameEl = document.getElementById('user-level-name');
+    const xpEl = document.getElementById('user-level-xp');
+    const barEl = document.getElementById('user-level-bar');
+
+    if (nameEl) nameEl.textContent = stats.currentLevel.name;
+
+    if (xpEl && barEl) {
+        if (stats.nextLevel) {
+            const currentXP = Math.floor(stats.totalMinutes);
+            const range = stats.nextLevel.minXP - stats.currentLevel.minXP;
+            const progress = currentXP - stats.currentLevel.minXP;
+            const percent = (progress / range) * 100;
+
+            xpEl.textContent = `${currentXP} / ${stats.nextLevel.minXP} Min`;
+            barEl.style.width = `${percent}%`;
+        } else {
+            xpEl.textContent = `${Math.floor(stats.totalMinutes)} Min (Max Level)`;
+            barEl.style.width = '100%';
+        }
+    }
+
+    // Update Streak UI
+    const streakEl = document.getElementById('user-streak-count');
+    if (streakEl) {
+        streakEl.textContent = stats.streak;
+        // Animated effect if streak > 0
+        if (stats.streak > 0) {
+            streakEl.parentElement.parentElement.classList.add('animate-pulse');
+        }
+    }
 }
